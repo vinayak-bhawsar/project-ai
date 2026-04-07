@@ -14,3 +14,37 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Uses multi-agent system (Researcher + Writer) to generate educational notes
+ * @summary Generate study notes for a topic
+ */
+export const GenerateStudyNotesQueryParams = zod.object({
+  topic: zod.coerce
+    .string()
+    .describe("The topic to research and generate notes for"),
+});
+
+export const GenerateStudyNotesResponse = zod.object({
+  topic: zod.string(),
+  notes: zod.string(),
+  research: zod.object({
+    topic: zod.string(),
+    summary: zod.string(),
+    key_points: zod.array(zod.string()),
+    books: zod.array(
+      zod.object({
+        title: zod.string(),
+        author: zod.string(),
+        year: zod.string(),
+        key: zod.string(),
+      }),
+    ),
+    resources: zod.array(zod.string()),
+  }),
+  aiEnhanced: zod.boolean(),
+  agentStatus: zod.object({
+    researcher: zod.enum(["idle", "running", "done", "error"]),
+    writer: zod.enum(["idle", "running", "done", "error"]),
+  }),
+});

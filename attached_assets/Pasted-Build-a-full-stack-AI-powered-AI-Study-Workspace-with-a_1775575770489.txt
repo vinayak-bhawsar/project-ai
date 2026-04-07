@@ -1,0 +1,173 @@
+Build a full-stack AI-powered “AI Study Workspace” with a multi-agent architecture using FREE APIs and optional Groq integration.
+
+IMPORTANT:
+
+* Do NOT hardcode any API keys
+* Use environment variable: GROQ_API_KEY
+* If key is missing or API fails → fallback to manual formatting
+* Minimize API calls (only 1 Groq call per request)
+
+---
+
+TECH STACK:
+
+Frontend:
+
+* React (Vite)
+* Tailwind CSS
+* Framer Motion
+
+Backend:
+
+* Node.js + Express
+* Axios
+
+---
+
+APIs:
+
+1. Wikipedia API (PRIMARY DATA SOURCE)
+   https://en.wikipedia.org/api/rest_v1/page/summary/{topic}
+
+2. Open Library API (BOOKS)
+   https://openlibrary.org/search.json?q={topic}
+
+3. Groq API (OPTIONAL AI FORMATTING)
+   Model: llama3-8b-8192
+   Endpoint: https://api.groq.com/openai/v1/chat/completions
+
+---
+
+ARCHITECTURE:
+
+1. Researcher Agent:
+
+* Fetch Wikipedia summary
+* Fetch OpenLibrary books (limit to 5)
+* Build structured JSON:
+
+{
+topic,
+summary,
+key_points (split summary),
+books,
+resources (wiki link)
+}
+
+* If Wikipedia fails → return fallback message
+
+---
+
+2. Writer Agent:
+
+IF GROQ_API_KEY exists:
+
+* Call Groq API ONCE
+
+* Prompt:
+  “Convert this structured data into clean educational notes with:
+  Title, Introduction, Key Concepts (bullets), Resources, Books”
+
+* Keep response concise (avoid long tokens)
+
+ELSE:
+
+* Format manually using template
+* No AI call
+
+---
+
+3. Optimization Rules (VERY IMPORTANT):
+
+* Only 1 Groq API call per request
+* Trim input before sending to Groq (max 500-700 words)
+* Do not send full API responses (only useful data)
+* Add timeout handling
+
+---
+
+4. Orchestrator:
+
+* Input: topic
+* Call Researcher
+* Pass to Writer
+* Return final response
+
+---
+
+BACKEND:
+
+* Express server
+
+* Endpoint:
+  GET /generate?topic=...
+
+* Use async/await
+
+* Add logs:
+  [Researcher] fetching
+  [Writer] generating
+
+---
+
+FRONTEND (UNIQUE UI REQUIRED):
+
+Design a premium animated interface:
+
+1. Theme:
+
+* Dark gradient (purple/black/blue)
+* Glassmorphism cards
+
+2. Layout:
+
+* Center floating input bar
+* Split screen:
+  Left: Research Agent
+  Right: Writer Agent
+
+3. Animations:
+
+* Input fade-in
+* Panels slide from sides
+* Typing effect output
+* Loading messages:
+  “Analyzing topic…”
+  “Fetching knowledge…”
+  “Generating notes…”
+
+4. Features:
+
+* Show agent status
+* Copy button
+* Regenerate button
+
+---
+
+ERROR HANDLING:
+
+* If Wikipedia fails → show “No data found”
+* If Groq fails → fallback to manual formatting
+* App must NEVER crash
+
+---
+
+OUTPUT:
+
+* Clean modular code
+* Separate agents
+* Working frontend + backend
+* Runs with:
+  npm install
+  npm run dev
+
+---
+
+GOAL:
+
+Build a visually impressive, production-ready multi-agent system that:
+
+* Uses real data (Wikipedia + OpenLibrary)
+* Enhances output using Groq (if available)
+* Works fully without paid dependency
+* Demonstrates intelligent API orchestration and agent communication

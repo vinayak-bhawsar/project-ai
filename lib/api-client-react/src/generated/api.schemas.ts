@@ -8,3 +8,63 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface Book {
+  title: string;
+  author: string;
+  year: string;
+  key: string;
+}
+
+export interface ResearchData {
+  topic: string;
+  summary: string;
+  key_points: string[];
+  books: Book[];
+  resources: string[];
+}
+
+export type AgentStatusResearcher =
+  (typeof AgentStatusResearcher)[keyof typeof AgentStatusResearcher];
+
+export const AgentStatusResearcher = {
+  idle: "idle",
+  running: "running",
+  done: "done",
+  error: "error",
+} as const;
+
+export type AgentStatusWriter =
+  (typeof AgentStatusWriter)[keyof typeof AgentStatusWriter];
+
+export const AgentStatusWriter = {
+  idle: "idle",
+  running: "running",
+  done: "done",
+  error: "error",
+} as const;
+
+export interface AgentStatus {
+  researcher: AgentStatusResearcher;
+  writer: AgentStatusWriter;
+}
+
+export interface StudyResult {
+  topic: string;
+  notes: string;
+  research: ResearchData;
+  aiEnhanced: boolean;
+  agentStatus: AgentStatus;
+}
+
+export interface ErrorResponse {
+  error: string;
+  message: string;
+}
+
+export type GenerateStudyNotesParams = {
+  /**
+   * The topic to research and generate notes for
+   */
+  topic: string;
+};

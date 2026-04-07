@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: study
+    description: AI Study Workspace operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /study/generate:
+    get:
+      operationId: generateStudyNotes
+      tags: [study]
+      summary: Generate study notes for a topic
+      description: Uses multi-agent system (Researcher + Writer) to generate educational notes
+      parameters:
+        - name: topic
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The topic to research and generate notes for
+      responses:
+        "200":
+          description: Study notes generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudyResult"
+        "400":
+          description: Bad request - missing topic
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +67,85 @@ components:
           type: string
       required:
         - status
-
+    Book:
+      type: object
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        year:
+          type: string
+        key:
+          type: string
+      required:
+        - title
+        - author
+        - year
+        - key
+    ResearchData:
+      type: object
+      properties:
+        topic:
+          type: string
+        summary:
+          type: string
+        key_points:
+          type: array
+          items:
+            type: string
+        books:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        resources:
+          type: array
+          items:
+            type: string
+      required:
+        - topic
+        - summary
+        - key_points
+        - books
+        - resources
+    StudyResult:
+      type: object
+      properties:
+        topic:
+          type: string
+        notes:
+          type: string
+        research:
+          $ref: "#/components/schemas/ResearchData"
+        aiEnhanced:
+          type: boolean
+        agentStatus:
+          $ref: "#/components/schemas/AgentStatus"
+      required:
+        - topic
+        - notes
+        - research
+        - aiEnhanced
+        - agentStatus
+    AgentStatus:
+      type: object
+      properties:
+        researcher:
+          type: string
+          enum: [idle, running, done, error]
+        writer:
+          type: string
+          enum: [idle, running, done, error]
+      required:
+        - researcher
+        - writer
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+        - message

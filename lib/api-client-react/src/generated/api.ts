@@ -13,7 +13,12 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  GenerateStudyNotesParams,
+  HealthStatus,
+  StudyResult,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -92,6 +97,104 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Uses multi-agent system (Researcher + Writer) to generate educational notes
+ * @summary Generate study notes for a topic
+ */
+export const getGenerateStudyNotesUrl = (params: GenerateStudyNotesParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/study/generate?${stringifiedParams}`
+    : `/api/study/generate`;
+};
+
+export const generateStudyNotes = async (
+  params: GenerateStudyNotesParams,
+  options?: RequestInit,
+): Promise<StudyResult> => {
+  return customFetch<StudyResult>(getGenerateStudyNotesUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGenerateStudyNotesQueryKey = (
+  params?: GenerateStudyNotesParams,
+) => {
+  return [`/api/study/generate`, ...(params ? [params] : [])] as const;
+};
+
+export const getGenerateStudyNotesQueryOptions = <
+  TData = Awaited<ReturnType<typeof generateStudyNotes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GenerateStudyNotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof generateStudyNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGenerateStudyNotesQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof generateStudyNotes>>
+  > = ({ signal }) => generateStudyNotes(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof generateStudyNotes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GenerateStudyNotesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof generateStudyNotes>>
+>;
+export type GenerateStudyNotesQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Generate study notes for a topic
+ */
+
+export function useGenerateStudyNotes<
+  TData = Awaited<ReturnType<typeof generateStudyNotes>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params: GenerateStudyNotesParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof generateStudyNotes>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGenerateStudyNotesQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

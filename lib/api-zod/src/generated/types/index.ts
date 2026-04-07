@@ -6,4 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./agentStatus";
+export * from "./agentStatusResearcher";
+export * from "./agentStatusWriter";
+export * from "./book";
+export * from "./errorResponse";
+export * from "./generateStudyNotesParams";
 export * from "./healthStatus";
+export * from "./researchData";
+export * from "./studyResult";
