@@ -31,49 +31,110 @@ interface StudyResult {
   agentStatus: AgentStatus;
 }
 
-async function researcherAgent(topic: string): Promise<ResearchData> {
-  const encodedTopic = encodeURIComponent(topic);
+function cleanTopicForSearch(topic: string): string {
+  // Strip natural language question prefixes so Wikipedia can find the right article
+  return topic
+    .trim()
+    .replace(/^(what is|what are|what was|what were|tell me about|explain|describe|how does|how do|who is|who was|define|definition of|meaning of)\s+/i, "")
+    .trim();
+}
 
-  let summary = `No information found for "${topic}". Please try a different topic.`;
-  let key_points: string[] = [];
-  let resources: string[] = [];
+async function fetchWikipediaSummary(searchTerm: string): Promise<{
+  extract: string;
+  pageUrl: string;
+} | null> {
+  const encoded = encodeURIComponent(searchTerm);
 
+  // 1. Try direct page lookup first
   try {
-    const wikiRes = await fetch(
-      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodedTopic}`,
+    const res = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encoded}`,
       { signal: AbortSignal.timeout(8000) },
     );
-    if (wikiRes.ok) {
-      const wikiData = (await wikiRes.json()) as {
+    if (res.ok) {
+      const data = (await res.json()) as {
         extract?: string;
+        type?: string;
         content_urls?: { desktop?: { page?: string } };
       };
-      if (wikiData.extract) {
-        summary = wikiData.extract;
-        key_points = summary
-          .split(/\.\s+/)
-          .filter((s) => s.trim().length > 20)
-          .slice(0, 6)
-          .map((s) => s.trim() + (s.endsWith(".") ? "" : "."));
-      }
-      if (wikiData.content_urls?.desktop?.page) {
-        resources.push(wikiData.content_urls.desktop.page);
+      // Skip disambiguation pages
+      if (data.extract && data.type !== "disambiguation" && data.extract.length > 50) {
+        return {
+          extract: data.extract,
+          pageUrl: data.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encoded}`,
+        };
       }
     }
   } catch {
-    // Wikipedia failed, use fallback
+    // try next approach
   }
 
-  if (!resources.length) {
+  // 2. Fall back to Wikipedia search API
+  try {
+    const searchRes = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encoded}&srlimit=1&format=json&origin=*`,
+      { signal: AbortSignal.timeout(8000) },
+    );
+    if (searchRes.ok) {
+      const searchData = (await searchRes.json()) as {
+        query?: { search?: Array<{ title?: string }> };
+      };
+      const firstResult = searchData.query?.search?.[0]?.title;
+      if (firstResult) {
+        const pageRes = await fetch(
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(firstResult)}`,
+          { signal: AbortSignal.timeout(8000) },
+        );
+        if (pageRes.ok) {
+          const pageData = (await pageRes.json()) as {
+            extract?: string;
+            content_urls?: { desktop?: { page?: string } };
+          };
+          if (pageData.extract && pageData.extract.length > 50) {
+            return {
+              extract: pageData.extract,
+              pageUrl: pageData.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(firstResult)}`,
+            };
+          }
+        }
+      }
+    }
+  } catch {
+    // both approaches failed
+  }
+
+  return null;
+}
+
+async function researcherAgent(topic: string): Promise<ResearchData> {
+  const cleanedTopic = cleanTopicForSearch(topic);
+  const searchTerm = cleanedTopic || topic;
+
+  let summary = `No information found for "${topic}". Please try a more specific topic like "machine learning", "black holes", or "World War II".`;
+  let key_points: string[] = [];
+  let resources: string[] = [];
+
+  const wikiResult = await fetchWikipediaSummary(searchTerm);
+
+  if (wikiResult) {
+    summary = wikiResult.extract;
+    resources.push(wikiResult.pageUrl);
+    key_points = summary
+      .split(/\.\s+/)
+      .filter((s) => s.trim().length > 20)
+      .slice(0, 6)
+      .map((s) => s.trim() + (s.endsWith(".") ? "" : "."));
+  } else {
     resources.push(
-      `https://en.wikipedia.org/wiki/${encodedTopic.replace(/%20/g, "_")}`,
+      `https://en.wikipedia.org/wiki/${encodeURIComponent(searchTerm).replace(/%20/g, "_")}`,
     );
   }
 
   let books: Book[] = [];
   try {
+    const encodedSearch = encodeURIComponent(searchTerm);
     const booksRes = await fetch(
-      `https://openlibrary.org/search.json?q=${encodedTopic}&limit=5&fields=title,author_name,first_publish_year,key`,
+      `https://openlibrary.org/search.json?q=${encodedSearch}&limit=5&fields=title,author_name,first_publish_year,key`,
       { signal: AbortSignal.timeout(8000) },
     );
     if (booksRes.ok) {
