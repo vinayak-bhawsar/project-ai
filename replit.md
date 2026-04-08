@@ -6,82 +6,70 @@ Full-stack AI-powered study tool with a multi-agent architecture. Two agents wor
 - **Researcher Agent** — fetches Wikipedia summaries + Open Library books
 - **Writer Agent** — formats notes (optionally enhanced with Groq AI if `GROQ_API_KEY` is set)
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+npm workspace monorepo using TypeScript. Each package manages its own dependencies.
 
 ## Stack
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 18+ (24 on Replit)
-- **Package manager**: pnpm
+- **Monorepo tool**: npm workspaces (no pnpm required)
+- **Node.js version**: 18+
+- **Package manager**: npm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM (optional — not required for study features)
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
+- **Validation**: Zod, `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 - **Frontend**: React + Vite + Tailwind CSS + Framer Motion
 
-## Running Locally
+## Running Locally (Windows / macOS / Linux)
 
 ### Prerequisites
-- [Node.js](https://nodejs.org/) 18+
-- [pnpm](https://pnpm.io/installation) — install with: `npm install -g pnpm`
+- [Node.js](https://nodejs.org/) 18 or higher (includes npm)
+- That's it — no pnpm needed
 
 ### Setup
 
 ```bash
-# 1. Install dependencies
-pnpm install
+# 1. Install all dependencies
+npm install
 
-# 2. (Optional) Set your Groq API key for AI-enhanced notes
-#    Create a .env file in the root or set it in your shell:
-#    GROQ_API_KEY=your_key_here
-
-# 3. Start both servers with one command
-pnpm run dev
-# OR
+# 2. Start the app (API + frontend together)
 npm run dev
 ```
 
-The app runs at:
-- **Frontend**: http://localhost:5173
-- **API**: http://localhost:8080
+Open **http://localhost:5173** in your browser.
 
-### If you get a Rollup or esbuild error on Windows
+### Optional: Groq AI key for enhanced notes
 
-The lockfile was generated on Linux. Delete it and reinstall to get the right platform binaries:
+Without a key the app works fully — notes are formatted locally. With a key, notes are improved by Groq's Llama3 model:
 
+**Windows (Command Prompt):**
+```cmd
+set GROQ_API_KEY=your_key_here
+npm run dev
+```
+
+**Windows (PowerShell):**
+```powershell
+$env:GROQ_API_KEY="your_key_here"
+npm run dev
+```
+
+**macOS / Linux:**
 ```bash
-# Delete the lockfile
-del pnpm-lock.yaml       # Windows CMD
-rm pnpm-lock.yaml        # macOS / Linux / Git Bash
-
-# Reinstall for your platform
-pnpm install
-
-# Then start
-pnpm run dev
+GROQ_API_KEY=your_key_here npm run dev
 ```
 
-### Optional: Groq AI key
-
-Without a key the app works fully — notes are formatted locally. With a key, Groq's Llama3 model enhances the output:
-
+Or create a `.env` file in the project root:
 ```
-GROQ_API_KEY=gsk_...
+GROQ_API_KEY=your_key_here
 ```
-
-Set this as an environment variable or in a `.env` file in the project root.
 
 ## Key Commands
 
-- `pnpm run dev` — start both the API server (port 8080) and frontend (port 5173)
-- `npm run dev` — same as above (calls pnpm internally)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/api-server run dev` — run API server only
-- `pnpm --filter @workspace/ai-study-workspace run dev` — run frontend only
+- `npm run dev` — start both API server (port 8080) and frontend (port 5173) together
+- `npm run build` — typecheck + build all packages
+- `npm run typecheck` — full typecheck across all packages
 
 ## Project Structure
 
@@ -94,6 +82,12 @@ lib/
   api-spec/              # OpenAPI spec (source of truth)
   api-client-react/      # Generated React Query hooks
   api-zod/               # Generated Zod validation schemas
+  db/                    # Drizzle ORM schema (optional)
+scripts/                 # Utility scripts
 ```
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## Notes
+
+- No database required — the study feature is stateless (Wikipedia + Open Library APIs)
+- `file:` protocol references are used for local lib packages — understood by both npm and pnpm
+- On Replit, workflows use pnpm internally but the user-facing commands are all npm-based
